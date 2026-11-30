@@ -153,3 +153,17 @@ def test_rich_only_links_resolved_references() -> None:
     text = str(rich("a.py:3 and b.py:4", {"a.py:3": "https://x/y"}))
     assert '<a href="https://x/y">a.py:3</a>' in text
     assert "b.py:4" in text and "<a" not in text.split("and")[1]
+
+
+def test_rich_links_convention_urls() -> None:
+    url = "https://conventions.kraken.guide/testing.html#looping-assertions"
+    text = str(rich(f"Goes against {url}. See (https://conventions.kraken.guide/graphql.html)."))
+    assert f'Goes against <a href="{url}">{url}</a>. See' in text
+    graphql = "https://conventions.kraken.guide/graphql.html"
+    assert f'(<a href="{graphql}">{graphql}</a>).' in text
+
+
+def test_rich_does_not_link_other_urls() -> None:
+    text = str(rich('See https://evil.example/x and https://conventions.kraken.guide/a"b'))
+    assert "evil.example" in text and text.count("<a ") == 1
+    assert 'href="https://conventions.kraken.guide/a"' in text
