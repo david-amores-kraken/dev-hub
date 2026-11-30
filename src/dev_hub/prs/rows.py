@@ -50,6 +50,7 @@ class Row:
     latest_run: str | None = None
     older_runs: list[str] = field(default_factory=list)
     error: str | None = None
+    focus: str = ""
     brief_removed: bool = False
     # The latest brief's recommendation: its verdict and confidence.
     verdict: str | None = None
@@ -139,6 +140,7 @@ def _row(
         brief_removed=not runs and past is not None,
         verdict=recommendation.get("verdict"),
         confidence=recommendation.get("confidence"),
+        focus=(request or {}).get("focus") or meta.get("focus") or "",
     )
 
 

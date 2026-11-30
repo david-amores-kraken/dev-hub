@@ -199,3 +199,24 @@ def test_rich_does_not_link_other_urls() -> None:
     text = str(rich('See https://evil.example/x and https://conventions.kraken.guide/a"b'))
     assert "evil.example" in text and text.count("<a ") == 1
     assert 'href="https://conventions.kraken.guide/a"' in text
+
+
+def test_report_shows_the_focus_and_its_answers(pr_home, prs_client) -> None:
+    report = make_report()
+    report["focus"] = {
+        "text": "Is the <migration> safe?",
+        "answers": [{"agent": "correctness", "text": "It locks `ledger`.", "links": {}}],
+    }
+    report["findings"][0]["focus"] = True
+    store.write_json(store.RUNS / "pr5" / RUN / "report.json", report)
+    page = prs_client.get(f"/prs/5/{RUN}").get_data(as_text=True)
+    assert "Your focus" in page
+    assert "Is the &lt;migration&gt; safe?" in page
+    assert "It locks <code>ledger</code>." in page
+    assert "your focus</span>" in page
+
+
+def test_report_without_focus_has_no_focus_section(pr_home, prs_client) -> None:
+    store.write_json(store.RUNS / "pr5" / RUN / "report.json", make_report())
+    page = prs_client.get(f"/prs/5/{RUN}").get_data(as_text=True)
+    assert "Your focus" not in page
