@@ -124,3 +124,12 @@ test("the feature is named after its plan, else the PR, else the branch", () => 
   assert.equal(model.title(branch()), "team/thing");
   assert.equal(model.title(branch({ description: { title: "Do it", body: "" } })), "Do it");
 });
+
+test("a suggestion puts the lines in a suggestion block after the text", () => {
+  assert.equal(model.withSuggestion("", ["a", "b"]), "```suggestion\na\nb\n```");
+  assert.equal(model.withSuggestion("Rename it. \n", ["a"]), "Rename it.\n\n```suggestion\na\n```");
+});
+
+test("a suggestion's fence is longer than the backticks in its lines", () => {
+  assert.equal(model.withSuggestion("", ["```py", "````"]), "`````suggestion\n```py\n````\n`````");
+});

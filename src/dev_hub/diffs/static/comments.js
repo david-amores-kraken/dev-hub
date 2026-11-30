@@ -155,7 +155,7 @@ function start(review) {
       comments.push(created);
       clearSelection();
       refresh();
-    }, () => { clearSelection(); closeComposer(); });
+    }, () => { clearSelection(); closeComposer(); }, "", suggestable(target));
     const heading = document.createElement("div");
     heading.className = "meta";
     heading.textContent = describe(target);
@@ -176,7 +176,8 @@ function start(review) {
   }
 
   // A form with a text box and two buttons. `submit(text)` may throw; the message is shown.
-  function editor(doLabel, cancelLabel, submit, cancel, text = "") {
+  // Given the lines being commented on, it also has a button to suggest a change to them.
+  function editor(doLabel, cancelLabel, submit, cancel, text = "", lines = null) {
     const box = document.createElement("form");
     box.className = "editor";
     const textarea = document.createElement("textarea");
@@ -191,7 +192,14 @@ function start(review) {
     stop.addEventListener("click", cancel);
     const error = document.createElement("span");
     error.className = "err";
-    buttons.append(go, stop, error);
+    buttons.append(go, stop);
+    if (lines !== null) {
+      const suggest = button("Suggest a change", "plain");
+      suggest.title = "Add the lines as a ```suggestion block to edit";
+      suggest.addEventListener("click", () => insertSuggestion(textarea, lines));
+      buttons.append(suggest);
+    }
+    buttons.append(error);
     box.append(textarea, buttons);
     box.addEventListener("submit", async event => {
       event.preventDefault();
@@ -210,6 +218,23 @@ function start(review) {
       if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) box.requestSubmit();
     });
     return { box, textarea, error };
+  }
+
+  // The lines a suggestion would replace. A suggestion changes the new code, so removed lines
+  // can't take one, as on GitHub.
+  function suggestable(target) {
+    return target.side === "old" ? null : target.quote;
+  }
+
+  // Put the lines in a ```suggestion block at the cursor, on lines of its own, as GitHub does.
+  // The fence is longer than any run of backticks in the lines, so they can't close it.
+  function insertSuggestion(textarea, lines) {
+    const fence = "`".repeat(Math.max(3, ...(lines.match(/`+/g) ?? []).map(run => run.length + 1)));
+    const { selectionStart: from, selectionEnd: to, value } = textarea;
+    const before = from === 0 || value[from - 1] === "\n" ? "" : "\n";
+    const after = to === value.length || value[to] === "\n" ? "" : "\n";
+    textarea.setRangeText(`${before}${fence}suggestion\n${lines}\n${fence}${after}`, from, to, "end");
+    textarea.focus();
   }
 
   function button(label, kind) {
@@ -308,7 +333,7 @@ function start(review) {
         replace(await post(`${base}/${comment.id}`, { text }));
         editing.delete(key);
         render();
-      }, () => { editing.delete(key); render(); }, comment.text);
+      }, () => { editing.delete(key); render(); }, comment.text, suggestable(comment.target));
       el.append(box);
       queueMicrotask(() => textarea.focus());
       return el;
@@ -320,7 +345,7 @@ function start(review) {
         replace(await post(`${base}/${comment.id}/replies`, { text }));
         editing.delete(`${key}:reply`);
         render();
-      }, () => { editing.delete(`${key}:reply`); render(); });
+      }, () => { editing.delete(`${key}:reply`); render(); }, "", suggestable(comment.target));
       box.classList.add("reply");
       el.append(box);
       queueMicrotask(() => textarea.focus());

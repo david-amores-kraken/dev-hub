@@ -62,7 +62,9 @@ base doesn't. The base is `DEV_HUB_BASE` (default `origin/master`).
   still match the quote. So a line a later commit changed stays on its own commit, and a line the
   base already had stays on "All changes". The copy links to where the comment was made.
 - A comment is shown as Markdown, rendered like the Preview tab. A ```` ```suggestion ```` block shows
-  as on GitHub: the quoted lines as removed, then the suggested lines as added.
+  as on GitHub: the quoted lines as removed, then the suggested lines as added. The comment box's
+  **Suggest a change** button puts the lines in such a block for you to edit. Removed lines can't
+  take a suggestion.
 - Comments follow a rebase. Whenever a page of a branch is shown, a comment whose commit sha has
   gone is matched to the commit that replaced it (same patch id, else same subject), and its lines
   are searched for by their quote. What moved is saved. A comment that can't be matched, or whose

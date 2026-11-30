@@ -37,6 +37,9 @@ Comments:
   Reviews with a warning icon, and the hub's Overview shows it with its quote.
 - Lines take comments where the hub's diff pages offer them: lines in the diff, with removed
   lines on the left. A commit message and the PR description take them on any line.
+- **Suggest a change** starts a comment with the lines in a ```` ```suggestion ```` block, after
+  anything you typed. VS Code can't put text in the reply box, so the comment opens in edit mode
+  below it; Save sends it. Removed lines can't take a suggestion.
 - Findings have **Address** and **Dismiss** buttons. Any thread can be resolved or reopened. Your
   comments and replies can be edited and deleted; a finding is answered with a reply, not edited.
 
