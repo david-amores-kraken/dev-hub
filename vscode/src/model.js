@@ -87,6 +87,15 @@ function targetFor(/** @type {Doc} */ doc, /** @type {number} */ start, /** @typ
   };
 }
 
+/** `text` followed by the lines in a ```suggestion block, as GitHub's "Suggest a change" button
+ * adds them. The fence is longer than any run of backticks in the lines, so they can't close it. */
+function withSuggestion(/** @type {string} */ text, /** @type {string[]} */ lines) {
+  const body = lines.join("\n");
+  const fence = "`".repeat(Math.max(3, ...(body.match(/`+/g) ?? []).map(run => run.length + 1)));
+  const block = `${fence}suggestion\n${body}\n${fence}`;
+  return text.trim() ? `${text.trimEnd()}\n\n${block}` : block;
+}
+
 /** Line numbers as runs of consecutive lines, [first, last], so each hunk is one range. */
 function runs(/** @type {number[]} */ lines) {
   /** @type {[number, number][]} */
@@ -158,4 +167,5 @@ module.exports = {
   threadKey,
   threadLabel,
   title,
+  withSuggestion,
 };

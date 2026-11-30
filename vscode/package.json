@@ -49,6 +49,7 @@
       { "command": "devHubReview.showComment", "title": "Show comment" },
       { "command": "devHubReview.createNote", "title": "Add comment" },
       { "command": "devHubReview.replyNote", "title": "Reply" },
+      { "command": "devHubReview.suggest", "title": "Suggest a change" },
       { "command": "devHubReview.editNote", "title": "Edit", "icon": "$(edit)" },
       { "command": "devHubReview.deleteNote", "title": "Delete", "icon": "$(trash)" },
       { "command": "devHubReview.saveNote", "title": "Save" },
@@ -70,6 +71,7 @@
         { "command": "devHubReview.showComment", "when": "false" },
         { "command": "devHubReview.createNote", "when": "false" },
         { "command": "devHubReview.replyNote", "when": "false" },
+        { "command": "devHubReview.suggest", "when": "false" },
         { "command": "devHubReview.editNote", "when": "false" },
         { "command": "devHubReview.deleteNote", "when": "false" },
         { "command": "devHubReview.saveNote", "when": "false" },
@@ -86,8 +88,9 @@
         { "command": "devHubReview.revealFile", "group": "inline", "when": "view == devHubReview.feature && viewItem == file" }
       ],
       "comments/commentThread/context": [
-        { "command": "devHubReview.createNote", "group": "inline", "when": "commentController == devhub-review && commentThreadIsEmpty" },
-        { "command": "devHubReview.replyNote", "group": "inline", "when": "commentController == devhub-review && !commentThreadIsEmpty" }
+        { "command": "devHubReview.createNote", "group": "inline@1", "when": "commentController == devhub-review && commentThreadIsEmpty" },
+        { "command": "devHubReview.replyNote", "group": "inline@1", "when": "commentController == devhub-review && !commentThreadIsEmpty" },
+        { "command": "devHubReview.suggest", "group": "inline@2", "when": "commentController == devhub-review" }
       ],
       "comments/commentThread/title": [
         { "command": "devHubReview.address", "group": "navigation@1", "when": "commentController == devhub-review && commentThread =~ /finding/" },
