@@ -169,3 +169,14 @@ def test_ready_briefs_come_first(prs_client: FlaskClient) -> None:
     page = prs_client.get("/prs/rows").get_data(as_text=True)
     order = [page.index(f'data-pr="{n}" data-status') for n in (2, 1, 3)]
     assert order == sorted(order)
+
+
+def test_index_shows_the_recommendation(prs_client: FlaskClient) -> None:
+    report = {
+        "meta": {"title": "Fix it"},
+        "assembled": "20261102T000000Z",
+        "recommendation": {"verdict": "wait-for-answers", "confidence": "medium"},
+    }
+    store.write_json(store.RUNS / "pr3" / "20261102T000000Z" / "report.json", report)
+    page = prs_client.get("/prs/rows").get_data(as_text=True)
+    assert "Wait for answers (medium)" in page

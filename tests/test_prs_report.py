@@ -71,6 +71,21 @@ def make_report() -> dict[str, Any]:
             "total_usd": 1.75,
             "prepare_seconds": 20,
         },
+        "recommendation": {
+            "verdict": "re-review",
+            "confidence": "medium",
+            "reasons": [{"agent": "correctness", "reason": "Fix `None` first."}],
+            "calls": [
+                {
+                    "agent": "correctness",
+                    "verdict": "re-review",
+                    "confidence": "medium",
+                    "reason": "",
+                },
+                {"agent": "naming", "verdict": "approve", "confidence": "high", "reason": ""},
+            ],
+            "missing": ["tests"],
+        },
         "goal": {
             "text": "Make `x` work",
             "links": {},
@@ -135,6 +150,23 @@ def test_report_renders(pr_home, prs_client) -> None:
     assert "estimated spend $1.75" in page
     assert "Gone since the last brief (1)" in page
     assert "no reply" in page and "outdated" in page
+
+
+def test_recommendation_renders(pr_home, prs_client) -> None:
+    store.write_json(store.RUNS / "pr5" / RUN / "report.json", make_report())
+    page = prs_client.get(f"/prs/5/{RUN}").get_data(as_text=True)
+    assert "Re-review after fixes" in page
+    assert "medium confidence" in page
+    assert "Fix <code>None</code> first." in page
+    assert "No output from tests" in page
+
+
+def test_brief_without_a_recommendation_still_renders(pr_home, prs_client) -> None:
+    report = make_report()
+    del report["recommendation"]
+    store.write_json(store.RUNS / "pr5" / RUN / "report.json", report)
+    page = prs_client.get(f"/prs/5/{RUN}").get_data(as_text=True)
+    assert "Fix the thing" in page and "<h2>Recommendation</h2>" not in page
 
 
 def test_latest_report_redirects(pr_home, prs_client) -> None:

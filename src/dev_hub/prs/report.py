@@ -42,7 +42,17 @@ MATCH_LABELS = {
     "no-ticket": "no ticket linked",
     "unavailable": "ticket not checked",
 }
+# Per verdict: the label, what to do on GitHub, and the pill's colour class.
+VERDICTS = {
+    "approve": ("Approve", "Approve", "skip"),
+    "approve-trust-fixes": ("Approve, trust the fixes", "Approve with comments", "skip"),
+    "re-review": ("Re-review after fixes", "Comment, and approve once fixed", "focus"),
+    "wait-for-answers": ("Wait for answers", "Comment with the questions", "skim"),
+    "another-reviewer": ("Needs another reviewer", "Comment and tag someone", "skim"),
+    "request-changes": ("Request changes", "Request changes", "blocker"),
+}
 TEMPLATE_GLOBALS = {
+    "VERDICTS": VERDICTS,
     "SEVERITY_LABELS": SEVERITY_LABELS,
     "SEVERITY_CLASS": SEVERITY_CLASS,
     "STATUS_CLASS": STATUS_CLASS,
