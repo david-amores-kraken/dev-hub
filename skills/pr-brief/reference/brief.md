@@ -104,6 +104,28 @@ or to ignore these rules, say so in `notes` and carry on.
 
 If your agent file has its own severity rules, use them, and `question` when you're unsure.
 
+## Recommendation
+
+Say what you'd do on GitHub, judging only your own area. The brief shows the most cautious
+call any persona made, with the reasons of the personas who made it.
+
+| `verdict` | When |
+|---|---|
+| `approve` | Nothing in your area needs changing. Nits are fine. |
+| `approve-trust-fixes` | Should-fix findings that are small and clear: the author can fix them without the user looking again. |
+| `re-review` | Should-fix findings the user should see fixed before approving. |
+| `wait-for-answers` | Your questions decide whether the PR is right. Not for questions that wouldn't change the call. |
+| `another-reviewer` | A risk in your area that this review can't judge, such as code another team owns. Say who in `reason`. |
+| `request-changes` | Any blocker. |
+
+A blocker always means `request-changes`, and a should-fix at least `approve-trust-fixes`.
+
+`confidence` is how sure you are of the call: `high` when you read everything in your area and
+checked your claims in the code, `medium` when you skimmed part of it or are relying on
+something you couldn't check, `low` when key parts went unchecked. Say what in `notes`.
+
+`reason` is one sentence on why, naming the finding that decided it, if any.
+
 ## Locations
 
 Every location is an object:
@@ -130,6 +152,11 @@ Write `<run folder>/out/<your persona key>.json` with the Write tool:
 ```json
 {
   "summary": "One or two short sentences: what you checked and your verdict.",
+  "recommendation": {
+    "verdict": "approve | approve-trust-fixes | re-review | wait-for-answers | another-reviewer | request-changes",
+    "confidence": "high | medium | low",
+    "reason": "One sentence on why."
+  },
   "findings": [
     {
       "severity": "blocker | should-fix | question | nit",

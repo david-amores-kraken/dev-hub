@@ -18,8 +18,9 @@
   <span>brief {{ report.assembled | stamp }}</span>
 </p>
 <p class="banner">Prepared for your review by the review personas. Nothing here was posted.
-Findings are their view, not a verdict: check them against the code. Commit skips are proven by git.</p>
+The recommendation and findings are their view: check them against the code. Commit skips are proven by git.</p>
 
+{% include "prs/_report_recommendation.html" %}
 {% include "prs/_report_goal.html" %}
 {% include "prs/_report_findings.html" %}
 {% include "prs/_report_threads.html" %}
