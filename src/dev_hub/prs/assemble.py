@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import sys
 from collections import Counter
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from os.path import commonpath
 from pathlib import Path
@@ -28,6 +29,18 @@ AGENTS = ("domain", "correctness", "cross-client", "tests", "conventions", "nami
 KNOWN_AGENTS = (*PERSONAS, "general")
 SEVERITIES = ("blocker", "should-fix", "question", "nit")
 MATCHES = ("yes", "partly", "no", "no-ticket", "unavailable")
+# From least to most cautious. The brief recommends the most cautious call any persona made.
+VERDICTS = (
+    "approve",
+    "approve-trust-fixes",
+    "re-review",
+    "wait-for-answers",
+    "another-reviewer",
+    "request-changes",
+)
+CONFIDENCES = ("low", "medium", "high")
+# The least cautious call a persona can make given its own worst finding.
+VERDICT_FLOOR = {"blocker": "request-changes", "should-fix": "approve-trust-fixes"}
 # A commit with at least this many changed lines outside tests is worth reading in full.
 FOCUS_CODE_LINES = 40
 FOCUS_SIGNALS = ("migration", "data migration", "raw SQL", "transaction", "permissions")
@@ -51,6 +64,8 @@ def main() -> None:
         + ", ".join(f"{tiers[t]} {t}" for t in ("focus", "skim", "skip") if tiers[t])
         + f" · problems: {len(report['problems'])}"
     )
+    if rec := report["recommendation"]:
+        print(f"recommendation: {rec['verdict']} ({rec['confidence']} confidence)")
     print(report_url(report["meta"]["pr"], run_dir.name))
 
 
@@ -95,6 +110,7 @@ def assemble(run_dir: Path) -> dict:
     goal = _goal(narrator)
     if goal:
         goal["links"] = places.links(goal["text"], [])
+    recommendation = recommend(agents_run, outputs, raw, problems)
     focus = _focus(meta, agents_run, outputs, places)
 
     agents = {}
@@ -114,6 +130,7 @@ def assemble(run_dir: Path) -> dict:
         "meta": meta,
         "assembled": datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"),
         "cost": json.loads(cost_path.read_text()) if cost_path.is_file() else None,
+        "recommendation": recommendation,
         "goal": goal,
         "focus": focus,
         "findings": findings,
@@ -532,6 +549,70 @@ def _commits(
             }
         )
     return commits
+
+
+def recommend(
+    agents_run: tuple[str, ...],
+    outputs: Mapping[str, dict | None],
+    raw: list[dict],
+    problems: list[str],
+) -> dict | None:
+    """What the brief suggests doing on GitHub, from each persona's call on its own area.
+
+    The overall call is the most cautious one, and its confidence the lowest among the
+    personas who made it. A persona can't recommend less than its own findings need: a
+    blocker always means request changes. None when no persona wrote anything.
+    """
+    if not agents_run:
+        return {
+            "verdict": "approve",
+            "confidence": "high",
+            "reasons": [
+                {"agent": "git", "reason": "Every change is mechanical, so nobody reviewed it."}
+            ],
+            "calls": [],
+            "missing": [],
+        }
+    order = {s: i for i, s in enumerate(SEVERITIES)}
+    calls = []
+    for key in agents_run:
+        output = outputs.get(key)
+        if output is None:
+            continue
+        own = sorted((f for f in raw if f["agent"] == key), key=lambda f: order[f["severity"]])
+        worst = own[0] if own else None
+        floor = VERDICT_FLOOR.get(worst["severity"] if worst else "", "approve")
+        # Said when the call comes from the findings rather than from the persona.
+        because = f"Raised a {worst['severity']}: {worst['title']}" if worst else ""
+        given = output.get("recommendation")
+        given = given if isinstance(given, dict) else {}
+        verdict = given.get("verdict")
+        confidence = _pick(given.get("confidence"), CONFIDENCES, "low")
+        reason = _text(given.get("reason"))
+        if verdict not in VERDICTS:
+            problems.append(f"{key}: gave no valid recommendation; counted from its findings.")
+            verdict, confidence, reason = floor, "low", because
+        elif VERDICTS.index(verdict) < VERDICTS.index(floor):
+            problems.append(f"{key}: recommended {verdict} despite {because}; counted as {floor}.")
+            verdict, reason = floor, because
+        calls.append({"agent": key, "verdict": verdict, "confidence": confidence, "reason": reason})
+    if not calls:
+        return None
+
+    verdict = max((c["verdict"] for c in calls), key=VERDICTS.index)
+    deciding = [c for c in calls if c["verdict"] == verdict]
+    confidence = min((c["confidence"] for c in deciding), key=CONFIDENCES.index)
+    missing = [key for key in agents_run if outputs.get(key) is None]
+    if missing:
+        # An area nobody reviewed makes any call less certain.
+        confidence = CONFIDENCES[max(CONFIDENCES.index(confidence) - 1, 0)]
+    return {
+        "verdict": verdict,
+        "confidence": confidence,
+        "reasons": [{"agent": c["agent"], "reason": c["reason"]} for c in deciding if c["reason"]],
+        "calls": calls,
+        "missing": missing,
+    }
 
 
 def _focus(meta: dict, agents_run: tuple, outputs: dict, places: _Places) -> dict | None:

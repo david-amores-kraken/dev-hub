@@ -37,6 +37,9 @@
     {% else %}
       <span class="pill {{ row.status }}">{{ STATUS_LABELS[row.status] }}</span>
     {% endif %}
+    {% if row.verdict in VERDICTS %}
+      <div class="meta">{{ VERDICTS[row.verdict][0] }} ({{ row.confidence }})</div>
+    {% endif %}
     {% if row.brief_removed %}<div class="meta">earlier brief removed</div>{% endif %}
     {% if row.error %}<div class="err">{{ row.error }}</div>{% endif %}
     {% if row.older_runs or (row.latest_run and row.status != "briefed") %}

@@ -1,7 +1,8 @@
 """Filters and view data for the brief page (templates/report.html).
 
 All text from agents and from the PR is untrusted. Jinja escapes everything; the only markup
-added here is `code` spans and links to line references that assemble.py resolved to GitHub.
+added here is `code` spans, links to Kraken convention pages, and links to line references that
+assemble.py resolved to GitHub.
 """
 
 from __future__ import annotations
@@ -17,6 +18,10 @@ from markupsafe import Markup, escape
 
 from dev_hub.prs.text import CODE_RE, REF_RE
 
+# The personas cite conventions as plain URLs (skills/pr-brief/reference/brief.md). Only this
+# site is linked, so a URL quoted from the PR can't become a link. The last character can't be
+# a full stop, so a URL that ends a sentence keeps the sentence's full stop out of the link.
+CONVENTION_RE = re.compile(r"https://conventions\.kraken\.guide/(?:[\w./#%-]*[\w/#%-])?")
 SEVERITY_LABELS = {
     "blocker": "blocker",
     "should-fix": "should fix",
@@ -37,7 +42,17 @@ MATCH_LABELS = {
     "no-ticket": "no ticket linked",
     "unavailable": "ticket not checked",
 }
+# Per verdict: the label, what to do on GitHub, and the pill's colour class.
+VERDICTS = {
+    "approve": ("Approve", "Approve", "skip"),
+    "approve-trust-fixes": ("Approve, trust the fixes", "Approve with comments", "skip"),
+    "re-review": ("Re-review after fixes", "Comment, and approve once fixed", "focus"),
+    "wait-for-answers": ("Wait for answers", "Comment with the questions", "skim"),
+    "another-reviewer": ("Needs another reviewer", "Comment and tag someone", "skim"),
+    "request-changes": ("Request changes", "Request changes", "blocker"),
+}
 TEMPLATE_GLOBALS = {
+    "VERDICTS": VERDICTS,
     "SEVERITY_LABELS": SEVERITY_LABELS,
     "SEVERITY_CLASS": SEVERITY_CLASS,
     "STATUS_CLASS": STATUS_CLASS,
@@ -46,8 +61,10 @@ TEMPLATE_GLOBALS = {
 
 
 def rich(value: str, links: dict[str, str] | None = None) -> Markup:
-    """Escaped text, with `backticks` shown as code and resolved line references as links."""
+    """Escaped text, with `backticks` shown as code, and convention URLs and resolved line
+    references as links."""
     text = CODE_RE.sub(r"<code>\1</code>", str(escape(value)))
+    text = CONVENTION_RE.sub(lambda m: f'<a href="{m[0]}">{m[0]}</a>', text)
     if links:
         text = REF_RE.sub(
             lambda m: f'<a href="{escape(links[m[0]])}">{m[0]}</a>' if m[0] in links else m[0],

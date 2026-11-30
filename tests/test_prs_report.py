@@ -71,6 +71,21 @@ def make_report() -> dict[str, Any]:
             "total_usd": 1.75,
             "prepare_seconds": 20,
         },
+        "recommendation": {
+            "verdict": "re-review",
+            "confidence": "medium",
+            "reasons": [{"agent": "correctness", "reason": "Fix `None` first."}],
+            "calls": [
+                {
+                    "agent": "correctness",
+                    "verdict": "re-review",
+                    "confidence": "medium",
+                    "reason": "",
+                },
+                {"agent": "naming", "verdict": "approve", "confidence": "high", "reason": ""},
+            ],
+            "missing": ["tests"],
+        },
         "goal": {
             "text": "Make `x` work",
             "links": {},
@@ -137,6 +152,23 @@ def test_report_renders(pr_home, prs_client) -> None:
     assert "no reply" in page and "outdated" in page
 
 
+def test_recommendation_renders(pr_home, prs_client) -> None:
+    store.write_json(store.RUNS / "pr5" / RUN / "report.json", make_report())
+    page = prs_client.get(f"/prs/5/{RUN}").get_data(as_text=True)
+    assert "Re-review after fixes" in page
+    assert "medium confidence" in page
+    assert "Fix <code>None</code> first." in page
+    assert "No output from tests" in page
+
+
+def test_brief_without_a_recommendation_still_renders(pr_home, prs_client) -> None:
+    report = make_report()
+    del report["recommendation"]
+    store.write_json(store.RUNS / "pr5" / RUN / "report.json", report)
+    page = prs_client.get(f"/prs/5/{RUN}").get_data(as_text=True)
+    assert "Fix the thing" in page and "<h2>Recommendation</h2>" not in page
+
+
 def test_latest_report_redirects(pr_home, prs_client) -> None:
     store.write_json(store.RUNS / "pr5" / RUN / "report.json", make_report())
     response = prs_client.get("/prs/5")
@@ -153,6 +185,20 @@ def test_rich_only_links_resolved_references() -> None:
     text = str(rich("a.py:3 and b.py:4", {"a.py:3": "https://x/y"}))
     assert '<a href="https://x/y">a.py:3</a>' in text
     assert "b.py:4" in text and "<a" not in text.split("and")[1]
+
+
+def test_rich_links_convention_urls() -> None:
+    url = "https://conventions.kraken.guide/testing.html#looping-assertions"
+    text = str(rich(f"Goes against {url}. See (https://conventions.kraken.guide/graphql.html)."))
+    assert f'Goes against <a href="{url}">{url}</a>. See' in text
+    graphql = "https://conventions.kraken.guide/graphql.html"
+    assert f'(<a href="{graphql}">{graphql}</a>).' in text
+
+
+def test_rich_does_not_link_other_urls() -> None:
+    text = str(rich('See https://evil.example/x and https://conventions.kraken.guide/a"b'))
+    assert "evil.example" in text and text.count("<a ") == 1
+    assert 'href="https://conventions.kraken.guide/a"' in text
 
 
 def test_report_shows_the_focus_and_its_answers(pr_home, prs_client) -> None:

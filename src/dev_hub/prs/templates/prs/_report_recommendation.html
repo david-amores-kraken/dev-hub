@@ -1,0 +1,29 @@
+{% set rec = report.get("recommendation") %}
+{% if rec %}
+{% set label, action, colour = VERDICTS[rec.verdict] %}
+<h2>Recommendation</h2>
+<div class="card rec">
+  <p>
+    <span class="pill {{ colour }}">{{ label }}</span>
+    <span class="meta">{{ rec.confidence }} confidence · on GitHub: {{ action }}</span>
+  </p>
+  {% if rec.reasons %}
+  <ul>
+    {% for r in rec.reasons %}<li><strong>{{ r.agent }}:</strong> {{ r.reason | rich }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if rec.missing %}
+  <p class="meta">No output from {{ rec.missing | join(", ") }}, so confidence is one step lower.</p>
+  {% endif %}
+  {% if rec.calls | length > 1 %}
+  <details>
+    <summary>Each persona's call</summary>
+    <ul>
+      {% for c in rec.calls %}
+      <li><strong>{{ c.agent }}:</strong> {{ VERDICTS[c.verdict][0] }} ({{ c.confidence }}){% if c.reason %}. {{ c.reason | rich }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</div>
+{% endif %}

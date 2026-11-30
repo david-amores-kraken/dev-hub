@@ -52,6 +52,9 @@ class Row:
     error: str | None = None
     focus: str = ""
     brief_removed: bool = False
+    # The latest brief's recommendation: its verdict and confidence.
+    verdict: str | None = None
+    confidence: str | None = None
 
     @property
     def group(self) -> str:
@@ -96,6 +99,7 @@ def _row(
     runs = brief_runs(number)
     report = read_report(number, runs[-1].name) if runs else None
     meta = report["meta"] if report else {}
+    recommendation = (report or {}).get("recommendation") or {}
 
     if request and request["status"] in ("queued", "running"):
         status = request["status"]
@@ -134,6 +138,8 @@ def _row(
         older_runs=[run.name for run in reversed(runs[:-1])],
         error=request.get("error") if request and request["status"] == "failed" else None,
         brief_removed=not runs and past is not None,
+        verdict=recommendation.get("verdict"),
+        confidence=recommendation.get("confidence"),
         focus=(request or {}).get("focus") or meta.get("focus") or "",
     )
 

@@ -113,7 +113,14 @@ agents for any other reason, and never drop one from the list.
 /Users/davidamores/Code/dev-hub/.venv/bin/python -m dev_hub.prs.assemble <run folder>
 ```
 
-It writes `report.json` in the run folder and prints the brief's URL. The report has four parts:
+It writes `report.json` in the run folder and prints the brief's URL. The report has five parts:
+
+- **Recommendation**: what to do on GitHub (approve, approve and trust the fixes, re-review
+  after fixes, wait for answers, needs another reviewer, request changes), with a confidence
+  level. Each persona makes a call on its own area. The brief shows the most cautious one, with
+  the lowest confidence among the personas who made it, one step lower if a persona failed. A
+  persona's call can't be milder than its findings: a blocker always means request changes. On
+  the note tier it's approve, because git proved every change mechanical.
 
 - **Your focus**, only when the user gave one: their words, each persona's answer, and which
   findings are about it.
@@ -137,7 +144,7 @@ Malformed persona output is dropped and listed in the report, not fatal.
 
 ### 4. Report
 
-Tell the user in a few lines: the PR's goal, what the personas said about the focus (if any), the finding counts by severity and the commit
+Tell the user in a few lines: the recommendation and its confidence, the PR's goal, what the personas said about the focus (if any), the finding counts by severity and the commit
 tiers the script printed, on a re-run what's new and what's gone, any problems it listed, and
 the URL it printed. If a persona
 failed, say which.
